@@ -9,7 +9,8 @@ motion planning, perception, and object interaction in a simulated environment.
 
 [![Pick and Place Demonstration](https://img.youtube.com/vi/osObaPT1Zvg/maxresdefault.jpg)](https://www.youtube.com/watch?v=osObaPT1Zvg)
 
-*Autonomous Pick-and-Place Demonstration — UR5e*
+*Autonomous Pick-and-Place Demonstration — UR5e (Click for full vid)*
+
 
 </div>
 
