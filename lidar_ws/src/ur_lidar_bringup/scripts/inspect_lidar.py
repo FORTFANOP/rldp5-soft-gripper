@@ -13,7 +13,7 @@ class BoxDetector(Node):
     def __init__(self):
         super().__init__("box_detector")
 
-        # Known box geometry (metres)
+        # Known box geometry (meters)
         self.box_length_x = 0.20
         self.box_length_y = 0.20
         self.box_height = 0.25
@@ -144,9 +144,7 @@ class BoxDetector(Node):
         # Publish the estimated top-surface center.
         #
         # IMPORTANT: this first version assumes that the
-        # LiDAR coordinates coincide with world coordinates.
-        # We will verify that assumption before using this
-        # pose to command the robot.
+        # LiDAR coordinates coincide with world coordinates
         pose = PoseStamped()
         pose.header.stamp = self.get_clock().now().to_msg()
         pose.header.frame_id = "world"

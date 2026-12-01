@@ -13,19 +13,11 @@ import numpy as np
 
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import (
-    QoSProfile,
-    ReliabilityPolicy,
-    DurabilityPolicy,
-)
+from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
 
 from std_msgs.msg import String
 from geometry_msgs.msg import Pose, PoseStamped, Quaternion
-from moveit_msgs.msg import (
-    AttachedCollisionObject,
-    CollisionObject,
-    PlanningScene,
-)
+from moveit_msgs.msg import AttachedCollisionObject, CollisionObject, PlanningScene
 from moveit_msgs.srv import ApplyPlanningScene
 from shape_msgs.msg import SolidPrimitive
 
@@ -41,11 +33,7 @@ from runtime_link_attacher.srv import AttachLink, DetachLink
 # =========================================================
 
 PREGRASP_CLEARANCE = 0.15  # 15 cm above the detected box top
-# The tool flange (tool0) now points DOWN at the box, so this is the gap
-# between the flange face and the box top at the moment of "welding".
-# Must stay > 0, otherwise MoveIt sees the flange touching the box
-# (a collision) before the box is attached.
-GRASP_CLEARANCE = 0.01     # 1 cm above the detected box top
+GRASP_CLEARANCE = 0.01     # 1 cm above the detected box top (link attachment occurs here)
 
 # Height of the tool above the box top while carrying the box. The box
 # hangs below the tool, so its bottom is lifted by about this much too.
@@ -61,8 +49,7 @@ PLACE_DROP_HEIGHT = 0.005
 # The identity quaternion (0, 0, 0, 1) would make the flange point UP.
 TOOL_DOWN = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
 
-# Known box size (must match worlds/lidar_test.sdf).
-BOX_SIZE = (0.20, 0.20, 0.25)  # x, y, z in metres
+BOX_SIZE = (0.20, 0.20, 0.25)  # x, y, z in metres  (from worlds/lidar_test.sdf)
 
 # Stationary LiDAR cylinder at the world origin (worlds/lidar_test.sdf).
 # The robot base sits on its top face (z = 0.06). The cylinder added to
@@ -125,12 +112,8 @@ DETACH_SERVICE = "/runtime_link_attacher/detach"
 HOME_CONFIGURATION = "home"
 
 
-# =========================================================
-# LIDAR DETECTION SUBSCRIBER
-# =========================================================
-
+# LIDAR Detection Subscriber
 class LidarMoveIt(Node):
-
     def __init__(self):
         super().__init__("lidar_moveit")
 
@@ -151,10 +134,7 @@ class LidarMoveIt(Node):
         self.latest_pose = msg
 
 
-# =========================================================
-# INITIALISE MOVEITPY
-# =========================================================
-
+# Initialise MoveItPy
 def load_moveit(robot_reader):
 
     qos = QoSProfile(
@@ -255,10 +235,7 @@ def load_moveit(robot_reader):
     return robot, subscriptions
 
 
-# =========================================================
 # CALL GAZEBO LINK ATTACHER SERVICES
-# =========================================================
-
 def call_link_service(
     node,
     service_type,
