@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<!--
+  UR robot description for this project.
+
+  Based on ur_simulation_gz/urdf/ur_gz.urdf.xacro, with two changes:
+
+  1. The robot base is mounted at z = base_z (0.06 m by default), on top of
+     the stationary LiDAR at the world origin. The offset lives HERE, in the
+     URDF, rather than in Gazebo's spawn pose. That way Gazebo, TF, RViz and
+     MoveIt all agree on where the robot is. (Previously Gazebo spawned the
+     robot with "-z 0.06" while every ROS tool still believed the base was at
+     z = 0, so every MoveIt goal ended up 6 cm too high in the simulation.)
+
+  2. Gazebo self-collision is enabled for the moving arm links (self_collide
+     argument). By default Gazebo lets links of the same model pass through
+     each other.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur"/>
+
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.ros2_control.xacro" />
+
+  <xacro:arg name="ur_type" default="ur5x"/>
+
+  <xacro:arg name="tf_prefix" default="" />
+  <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params" default="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params" default="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params" default="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="simulation_controllers" default="" />
+  <xacro:arg name="ros_namespace" default="" />
+
+  <!-- Height of the robot base above the world origin (top of the LiDAR). -->
+  <xacro:arg name="base_z" default="0.06" />
+  <!-- Let Gazebo collide the arm's links with each other. -->
+  <xacro:arg name="self_collide" default="true" />
+
+  <link name="world" />
+
+  <!--
+    Thin floor that is part of the robot model. Gazebo already has its own
+    ground; this one exists so MoveIt (which only knows about the URDF plus
+    whatever we add to its planning scene) never plans through the floor.
+    It sits 1 cm below Gazebo's ground surface (z = 0), so it never touches
+    the box in Gazebo.
+  -->
+  <link name="ground_plane">
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <box size="5 5 0"/>
+      </geometry>
+      <material name="ground_white">
+        <color rgba="1 1 1 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <box size="5 5 0"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="ground_plane_joint" type="fixed">
+    <origin xyz="0 0 -0.01" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="ground_plane"/>
+  </joint>
+
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="$(arg joint_limit_params)"
+    kinematics_parameters_file="$(arg kinematics_params)"
+    physical_parameters_file="$(arg physical_params)"
+    visual_parameters_file="$(arg visual_params)"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)"
+    force_abs_paths="true"
+    >
+    <!-- Robot base sits on top of the LiDAR. -->
+    <origin xyz="0 0 $(arg base_z)" rpy="0 0 0" />
+  </xacro:ur_robot>
+
+  <!-- Gazebo-only: enable self-collision on every link with collision geometry. -->
+  <xacro:if value="$(arg self_collide)">
+    <xacro:property name="prefix" value="$(arg tf_prefix)" />
+    <xacro:macro name="self_collide_link" params="link">
+      <gazebo reference="${prefix}${link}">
+        <self_collide>true</self_collide>
+      </gazebo>
+    </xacro:macro>
+    <xacro:self_collide_link link="base_link_inertia" />
+    <xacro:self_collide_link link="shoulder_link" />
+    <xacro:self_collide_link link="upper_arm_link" />
+    <xacro:self_collide_link link="forearm_link" />
+    <xacro:self_collide_link link="wrist_1_link" />
+    <xacro:self_collide_link link="wrist_2_link" />
+    <xacro:self_collide_link link="wrist_3_link" />
+  </xacro:if>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg simulation_controllers)</parameters>
+      <ros>
+        <namespace>$(arg ros_namespace)</namespace>
+      </ros>
+    </plugin>
+  </gazebo>
+
+  <xacro:ur_ros2_control
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    transmission_hw_interface="$(arg transmission_hw_interface)"
+  />
+</robot>

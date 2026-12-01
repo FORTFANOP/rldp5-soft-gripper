@@ -46,6 +46,7 @@ from launch.substitutions import (
     IfElseSubstitution,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -94,7 +95,11 @@ def launch_setup(context, *args, **kwargs):
             controllers_file,
         ]
     )
-    robot_description = {"robot_description": robot_description_content}
+    # Mark the xacro output explicitly as a string; otherwise launch tries to
+    # parse the URDF text as YAML.
+    robot_description = {
+        "robot_description": ParameterValue(robot_description_content, value_type=str)
+    }
 
     robot_state_publisher_node = Node(
         package="robot_state_publisher",
@@ -153,8 +158,9 @@ def launch_setup(context, *args, **kwargs):
             "ur",
             "-allow_renaming",
             "true",
-            "-z",
-            "0.06"
+            # No "-z" offset here: the base height (on top of the LiDAR) is
+            # set inside the URDF (urdf/ur_raised.urdf.xacro, base_z arg), so
+            # Gazebo and MoveIt agree on where the robot is.
         ],
     )
 
@@ -279,7 +285,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "description_file",
             default_value=PathJoinSubstitution(
-                [FindPackageShare("ur_simulation_gz"), "urdf", "ur_gz.urdf.xacro"]
+                [FindPackageShare("ur_lidar_bringup"), "urdf", "ur_raised.urdf.xacro"]
             ),
             description="URDF/XACRO description file (absolute path) with the robot.",
         )

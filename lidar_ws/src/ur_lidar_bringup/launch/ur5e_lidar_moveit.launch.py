@@ -3,7 +3,9 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
@@ -25,6 +27,9 @@ def generate_launch_description():
         lidar_share, "config", "lidar_bridge.yaml"
     )
 
+    gazebo_gui = LaunchConfiguration("gazebo_gui")
+    launch_rviz = LaunchConfiguration("launch_rviz")
+
     # 1. Start the UR5e simulation in our custom Gazebo world.
     robot_simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -37,6 +42,7 @@ def generate_launch_description():
             "ur_type": "ur5e",
             "world_file": world_file,
             "launch_rviz": "false",
+            "gazebo_gui": gazebo_gui,
         }.items(),
     )
 
@@ -52,7 +58,7 @@ def generate_launch_description():
         launch_arguments={
             "ur_type": "ur5e",
             "use_sim_time": "true",
-            "launch_rviz": "true",
+            "launch_rviz": launch_rviz,
         }.items(),
     )
 
@@ -82,9 +88,18 @@ def generate_launch_description():
             {"use_sim_time": True},
         ],
         output="screen",
+        condition=IfCondition(launch_rviz),
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            "gazebo_gui", default_value="true",
+            description="Start the Gazebo GUI (false = headless server only).",
+        ),
+        DeclareLaunchArgument(
+            "launch_rviz", default_value="true",
+            description="Start the MoveIt and LiDAR RViz windows.",
+        ),
         robot_simulation,
         moveit,
         lidar_bridge,
