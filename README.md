@@ -5,10 +5,9 @@ motion planning, perception, and object interaction in a simulated environment.
 
 ### Demonstration
 
-<!-- Replace with your actual video URL -->
-<video src="https://youtu.be/osObaPT1Zvg?si=3fKatMAKCKFCOu_T" width="100%" controls>
-  Your browser does not support embedded videos.
-</video>
+<div align="center">
+  <iframe width="560" height="315" src="https://www.youtube.com/embed/osObaPT1Zvg?si=hWTqRxpB9IpqkLmH" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
 
 
 ### Overview
